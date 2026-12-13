@@ -8,11 +8,11 @@ import WriteTab from './components/WriteTab'
 import { useData, useKeys } from './lib/storage'
 
 const TABS = [
-  { id: 'voice', label: '말투 추출' },
-  { id: 'interview', label: '규칙 인터뷰' },
-  { id: 'write', label: '글 쓰기' },
-  { id: 'update', label: '규칙 업데이트' },
-  { id: 'files', label: '내 파일' },
+  { id: 'voice', label: '말투 추출', short: '말투' },
+  { id: 'interview', label: '규칙 인터뷰', short: '인터뷰' },
+  { id: 'write', label: '글 쓰기', short: '글쓰기' },
+  { id: 'update', label: '규칙 업데이트', short: '업데이트' },
+  { id: 'files', label: '내 파일', short: '내 파일' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -54,7 +54,7 @@ export default function App() {
             {TABS.map((t, i) => (
               <button key={t.id} role="tab" className="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
                 <span className="n">{i + 1}</span>
-                {t.label}
+                {t.short}
               </button>
             ))}
           </div>

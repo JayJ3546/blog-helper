@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { downloadBackup, importBackup } from '../lib/backup'
 import { updateData, useData } from '../lib/storage'
 import { Notice } from './Common'
 
@@ -8,11 +9,31 @@ export default function FilesTab() {
   const [voiceEdit, setVoiceEdit] = useState<string | null>(null)
   const [rulesEdit, setRulesEdit] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const voice = voiceEdit ?? data.voiceGuide
   const rules = rulesEdit ?? data.rules
   const voiceDirty = voiceEdit !== null && voiceEdit !== data.voiceGuide
   const rulesDirty = rulesEdit !== null && rulesEdit !== data.rules
+
+  const onPick = async (file: File | undefined) => {
+    if (!file) return
+    setErr(null)
+    setMsg(null)
+    try {
+      const text = await file.text()
+      if (!window.confirm('지금 저장된 말투 가이드와 작성 규칙이 백업 파일 내용으로 바뀌어요. 계속할까요?')) return
+      importBackup(text)
+      setVoiceEdit(null)
+      setRulesEdit(null)
+      setMsg('백업을 불러왔어요.')
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '불러오지 못했어요.')
+    } finally {
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
 
   return (
     <div>
@@ -36,7 +57,18 @@ export default function FilesTab() {
           <button className="btn plain" disabled={!rulesDirty} onClick={() => setRulesEdit(null)}>되돌리기</button>
         </div>
       </div>
+
+      <div className="card">
+        <b>백업</b>
+        <p className="muted" style={{ margin: '2px 0 0' }}>브라우저 기록을 지우면 저장한 내용도 사라져요. 가끔 내려받아 두세요. API 키는 백업에 들어가지 않아요.</p>
+        <div className="row">
+          <button className="btn" onClick={() => { downloadBackup(); setMsg('백업 파일을 내려받았어요.') }}>백업 내려받기</button>
+          <button className="btn ghost" onClick={() => fileRef.current?.click()}>백업 불러오기</button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onPick(e.target.files?.[0])} />
+        </div>
+      </div>
       {msg && <Notice kind="ok">{msg}</Notice>}
+      {err && <Notice kind="err">{err}</Notice>}
     </div>
   )
 }

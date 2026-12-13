@@ -1,32 +1,40 @@
-# React + TypeScript + Vite
+# 내 말투 블로그 도우미
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+내 블로그 글에서 말투를 뽑고, 작성 규칙을 정리하고, 그 말투와 규칙으로 초안을 쓰게 해 주는 웹앱입니다.
+Gemini, Claude, ChatGPT 중 하나를 골라 쓰며, **자체 서버 없이 브라우저가 AI 회사에 바로 요청**합니다.
 
-Currently, two official plugins are available:
+## 실행
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+npm install
+npm run dev      # 개발용 (http://localhost:5173)
+npm run build    # dist/ 폴더에 배포용 파일 생성
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 프롬프트 바꾸기
+
+`prompts/` 폴더의 파일 내용만 바꾸면 됩니다. (코드는 건드리지 않아도 돼요)
+
+| 파일 | 쓰이는 곳 |
+|---|---|
+| `1-말투추출.md` | 말투 추출 |
+| `2-규칙인터뷰.md` | 규칙 인터뷰 (질문 개수·내용은 이 파일이 정함) |
+| `3-글쓰기.md` | 글 쓰기 |
+| `4-규칙업데이트.md` | 규칙 업데이트 |
+
+- `<!-- 이런 주석 -->`은 AI에게 보내지 않습니다.
+- **출력 형식은 코드가 우선**합니다. `src/lib/format.ts`가 프롬프트 뒤에 "이 태그로 답하라"는 규칙을 붙입니다.
+  프롬프트의 출력 형식과 부딪히면 코드 쪽을 따르고, AI가 형식을 어기면 받은 답 전체를 그대로 화면에 보여줍니다.
+
+## 구조
+
+- `src/lib/storage.ts` — 저장은 여기 한 곳뿐 (지금은 브라우저 localStorage). 서버/로그인을 붙일 때 이 파일을 교체.
+- `src/lib/ai.ts` — Gemini / Claude / ChatGPT 호출
+- `src/lib/format.ts` — 답변 형식과 해석
+- `src/components/` — 화면 (탭 5개 + 설정)
+
+## 주의
+
+- API 키는 이 브라우저에만 저장됩니다. 백업 파일에는 키가 들어가지 않습니다. 공용 컴퓨터에서는 설정에서 키를 삭제하세요.
+- 입력한 글은 선택한 AI 회사로 전송됩니다.
+- 모델 이름이 오래되면 설정의 "모델 이름"만 고치면 됩니다.
