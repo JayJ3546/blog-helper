@@ -16,6 +16,7 @@ interface Form {
 interface Split {
   plan: string
   reels: string
+  clip: string
   threads: string
   formatOk: boolean
 }
@@ -52,12 +53,14 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
       const body = three ? extractTag(r.text, '블로그') : extractTag(r.text, '초안')
       if (three) {
         const reels = extractTag(r.text, '릴스')
+        const clip = extractTag(r.text, '클립')
         const threads = extractTag(r.text, '쓰레드')
         setSplit({
           plan: extractTag(r.text, '포인트배분') ?? '',
           reels: reels ?? '',
+          clip: clip ?? '',
           threads: threads ?? '',
-          formatOk: body !== null && reels !== null && threads !== null,
+          formatOk: body !== null && reels !== null && clip !== null && threads !== null,
         })
       } else {
         setSplit(null)
@@ -83,7 +86,7 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
 
       <div className="providers" role="group" aria-label="만들 글">
         <button className="prov" aria-pressed={!three} onClick={() => setThree(false)}>블로그만<small>글 하나</small></button>
-        <button className="prov" aria-pressed={three} onClick={() => setThree(true)}>세 가지로 나눠 쓰기<small>릴스 · 쓰레드 · 블로그</small></button>
+        <button className="prov" aria-pressed={three} onClick={() => setThree(true)}>여러 채널로 나눠 쓰기<small>릴스 · 클립 · 쓰레드 · 블로그</small></button>
       </div>
 
       <label className="field">주제<input type="text" value={f.topic} onChange={set('topic')} placeholder="예: 성수동 빵집 방문 후기" /></label>
@@ -93,7 +96,7 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
       <label className="field">추가 요청 (선택)<input type="text" value={f.extra} onChange={set('extra')} placeholder="예: 1500자 안팎, 광고 표기 넣기" /></label>
 
       <div className="row">
-        <button className="btn" onClick={generate} disabled={busy || !f.topic.trim()}>{busy ? '쓰는 중…' : draft ? (three ? '다시 나눠 쓰기' : '초안 다시 쓰기') : (three ? '세 가지 쓰기' : '초안 쓰기')}</button>
+        <button className="btn" onClick={generate} disabled={busy || !f.topic.trim()}>{busy ? '쓰는 중…' : draft ? (three ? '다시 나눠 쓰기' : '초안 다시 쓰기') : (three ? '채널별로 쓰기' : '초안 쓰기')}</button>
       </div>
       {busy && <Busy>초안을 쓰고 있어요. 30초~1분 걸릴 수 있어요.</Busy>}
       {error && <Notice kind="err">{error}</Notice>}
@@ -112,6 +115,13 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
               <b>릴스</b>
               <textarea className="tall" value={split.reels} onChange={(e) => setSplit({ ...split, reels: e.target.value })} />
               <div className="row"><CopyButton text={split.reels} label="릴스 복사" /></div>
+            </div>
+          )}
+          {split.clip && (
+            <div className="card">
+              <b>클립</b>
+              <textarea className="tall" style={{ minHeight: 160 }} value={split.clip} onChange={(e) => setSplit({ ...split, clip: e.target.value })} />
+              <div className="row"><CopyButton text={split.clip} label="클립 복사" /></div>
             </div>
           )}
           {split.threads && (
