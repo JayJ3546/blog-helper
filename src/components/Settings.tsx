@@ -1,0 +1,95 @@
+import { useState } from 'react'
+import {
+  DEFAULT_MODELS,
+  deleteAllKeys,
+  setKey,
+  updateData,
+  useData,
+  useKeys,
+  type Provider,
+} from '../lib/storage'
+import { PROVIDER_INFO } from '../lib/providers'
+
+export default function Settings({ onDone, first }: { onDone: () => void; first: boolean }) {
+  const data = useData()
+  const keys = useKeys()
+  const [provider, setProvider] = useState<Provider>(data.provider)
+  const [model, setModel] = useState(data.models[provider])
+  const [keyInput, setKeyInput] = useState(keys[provider])
+  const [show, setShow] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  const pick = (p: Provider) => {
+    setProvider(p)
+    setModel(data.models[p])
+    setKeyInput(keys[p])
+    setMsg(null)
+  }
+
+  const save = () => {
+    setKey(provider, keyInput)
+    updateData({ provider, models: { ...data.models, [provider]: model.trim() || DEFAULT_MODELS[provider] } })
+    setMsg('저장했어요.')
+    if (keyInput.trim()) onDone()
+  }
+
+  const wipe = () => {
+    if (!window.confirm('이 브라우저에 저장된 API 키 3개를 모두 지울까요?\n(말투 가이드와 규칙은 지워지지 않아요)')) return
+    deleteAllKeys()
+    setKeyInput('')
+    setMsg('모든 키를 삭제했어요.')
+  }
+
+  const info = PROVIDER_INFO[provider]
+
+  return (
+    <div>
+      <h2>{first ? '처음이시네요! AI를 골라 주세요' : '설정'}</h2>
+      <p className="lead">고른 AI 회사로 글이 전송돼요. 키는 이 브라우저에만 저장되고 다른 곳으로 보내지 않아요.</p>
+
+      <div className="providers">
+        {(Object.keys(PROVIDER_INFO) as Provider[]).map((p) => (
+          <button key={p} className="prov" aria-pressed={provider === p} onClick={() => pick(p)}>
+            {PROVIDER_INFO[p].label}
+            <small>{PROVIDER_INFO[p].sub}</small>
+          </button>
+        ))}
+      </div>
+
+      <div className="card">
+        <label className="field">
+          API 키
+          <span className="hint">
+            <a href={info.keyUrl} target="_blank" rel="noreferrer">여기</a>에서 발급받아요. ChatGPT Plus·Claude 구독과는 별개이고, 쓴 만큼 요금이 나가요.
+          </span>
+          <input
+            type={show ? 'text' : 'password'}
+            value={keyInput}
+            onChange={(e) => setKeyInput(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="키를 붙여넣으세요"
+          />
+        </label>
+        <label className="field">
+          모델 이름
+          <span className="hint">바꾸지 않아도 돼요. 모델 이름이 오래되어 오류가 나면 여기만 고치세요. (기본값: {DEFAULT_MODELS[provider]})</span>
+          <input type="text" value={model} onChange={(e) => setModel(e.target.value)} spellCheck={false} />
+        </label>
+        <div className="row">
+          <button className="btn" onClick={save} disabled={!keyInput.trim()}>저장</button>
+          <button className="btn plain" onClick={() => setShow((s) => !s)}>{show ? '키 가리기' : '키 보기'}</button>
+        </div>
+        {msg && <div className="notice ok">{msg}</div>}
+      </div>
+
+      <div className="card">
+        <b>공용 컴퓨터에서 쓰셨다면</b>
+        <p className="muted" style={{ margin: '4px 0 0' }}>사용 후 꼭 키를 지워 주세요.</p>
+        <div className="row">
+          <button className="btn danger" onClick={wipe}>저장된 키 모두 삭제</button>
+        </div>
+      </div>
+    </div>
+  )
+}
