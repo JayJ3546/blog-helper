@@ -9,6 +9,7 @@ import {
   type Provider,
 } from '../lib/storage'
 import { PROVIDER_INFO } from '../lib/providers'
+import { errorMessage, testConnection } from '../lib/ai'
 
 export default function Settings({ onDone, first }: { onDone: () => void; first: boolean }) {
   const data = useData()
@@ -18,12 +19,24 @@ export default function Settings({ onDone, first }: { onDone: () => void; first:
   const [keyInput, setKeyInput] = useState(keys[provider])
   const [show, setShow] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const [test, setTest] = useState<{ ok: boolean; text: string } | 'busy' | null>(null)
 
   const pick = (p: Provider) => {
     setProvider(p)
     setModel(data.models[p])
     setKeyInput(keys[p])
     setMsg(null)
+    setTest(null)
+  }
+
+  const runTest = async () => {
+    setTest('busy')
+    try {
+      const t = await testConnection({ provider, apiKey: keyInput.trim(), model: model.trim() || DEFAULT_MODELS[provider] })
+      setTest({ ok: true, text: `연결 성공! AI의 답: "${t}"` })
+    } catch (e) {
+      setTest({ ok: false, text: errorMessage(e) })
+    }
   }
 
   const save = () => {
@@ -78,9 +91,13 @@ export default function Settings({ onDone, first }: { onDone: () => void; first:
         </label>
         <div className="row">
           <button className="btn" onClick={save} disabled={!keyInput.trim()}>저장</button>
+          <button className="btn ghost" onClick={runTest} disabled={!keyInput.trim() || test === 'busy'}>
+            {test === 'busy' ? '확인 중…' : '연결 테스트'}
+          </button>
           <button className="btn plain" onClick={() => setShow((s) => !s)}>{show ? '키 가리기' : '키 보기'}</button>
         </div>
         {msg && <div className="notice ok">{msg}</div>}
+        {test && test !== 'busy' && <div className={`notice ${test.ok ? 'ok' : 'err'}`} style={{ whiteSpace: 'pre-wrap' }}>{test.text}</div>}
       </div>
 
       <div className="card">
