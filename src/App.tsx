@@ -28,7 +28,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <h1>내 말투 블로그 도우미</h1>
+        <div className="brand">
+          <span className="seal" aria-hidden="true">말</span>
+          <h1>내 말투 블로그 도우미</h1>
+        </div>
         {hasKey && (
           <button className="btn plain" onClick={() => setShowSettings((s) => !s)}>
             {showSettings ? '닫기' : '설정'}
@@ -51,9 +54,8 @@ export default function App() {
       {!settingsOpen && (
         <nav className="tabs" aria-label="메뉴">
           <div className="tabs-inner" role="tablist">
-            {TABS.map((t, i) => (
+            {TABS.map((t) => (
               <button key={t.id} role="tab" className="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
-                <span className="n">{i + 1}</span>
                 {t.short}
               </button>
             ))}
