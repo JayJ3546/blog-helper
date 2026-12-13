@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { downloadBackup, importBackup } from '../lib/backup'
+import { buildKit, TARGETS, type Target } from '../lib/exportKit'
+import { CopyButton } from './Common'
 import { updateData, useData } from '../lib/storage'
 import { Notice } from './Common'
 
@@ -11,6 +13,20 @@ export default function FilesTab() {
   const [msg, setMsg] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [target, setTarget] = useState<Target>('gemini')
+  const kit = buildKit(target, data.voiceGuide, data.rules)
+  const tInfo = TARGETS[target]
+
+  const downloadKit = () => {
+    const url = URL.createObjectURL(new Blob([kit.file], { type: 'text/plain;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = tInfo.file
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 
   const voice = voiceEdit ?? data.voiceGuide
   const rules = rulesEdit ?? data.rules
@@ -55,6 +71,28 @@ export default function FilesTab() {
         <div className="row">
           <button className="btn" disabled={!rulesDirty} onClick={() => { updateData({ rules }); setRulesEdit(null); setMsg('작성 규칙을 저장했어요.') }}>저장</button>
           <button className="btn plain" disabled={!rulesDirty} onClick={() => setRulesEdit(null)}>되돌리기</button>
+        </div>
+      </div>
+
+      <div className="card">
+        <b>지침 내보내기</b>
+        <p className="muted" style={{ margin: '2px 0 0' }}>내 말투 가이드와 작성 규칙을 담은 지침을, 쓰는 AI에 맞춰 세 가지로 만들어 줘요. 저장된 내용이 바뀌면 여기도 바로 바뀌어요.</p>
+        <div className="providers" role="group" aria-label="내보낼 AI">
+          {(Object.keys(TARGETS) as Target[]).map((k) => (
+            <button key={k} className="prov" aria-pressed={target === k} onClick={() => setTarget(k)}>
+              {TARGETS[k].label}
+              <small>{TARGETS[k].sub}</small>
+            </button>
+          ))}
+        </div>
+        {!data.voiceGuide.trim() && !data.rules.trim() && <Notice kind="warn">말투 가이드와 작성 규칙이 둘 다 비어 있어요. 먼저 만들어 두면 지침에 담겨요.</Notice>}
+        <ol style={{ paddingLeft: 20, margin: '10px 0' }}>
+          {tInfo.steps.map((st, i) => <li key={i}>{st}</li>)}
+        </ol>
+        <textarea className="tall" readOnly value={kit.paste} aria-label="붙여넣을 지침" />
+        <div className="row">
+          <CopyButton text={kit.paste} label="지침 복사" />
+          <button className="btn ghost" onClick={downloadKit}>사용법 포함 파일 내려받기</button>
         </div>
       </div>
 
