@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import FilesTab from './components/FilesTab'
+import InterviewTab from './components/InterviewTab'
 import Settings from './components/Settings'
+import VoiceTab from './components/VoiceTab'
 import { useData, useKeys } from './lib/storage'
 
 const TABS = [
@@ -34,12 +37,13 @@ export default function App() {
         {settingsOpen ? (
           <Settings first={!hasKey} onDone={() => setShowSettings(false)} />
         ) : (
-          TABS.map((t) => (
-            <section key={t.id} hidden={tab !== t.id}>
-              <h2>{t.label}</h2>
-              <p className="lead">준비 중이에요.</p>
-            </section>
-          ))
+          <>
+            <section hidden={tab !== 'voice'}><VoiceTab /></section>
+            <section hidden={tab !== 'interview'}><InterviewTab /></section>
+            <section hidden={tab !== 'write'}><h2>글 쓰기</h2><p className="lead">준비 중이에요.</p></section>
+            <section hidden={tab !== 'update'}><h2>규칙 업데이트</h2><p className="lead">준비 중이에요.</p></section>
+            <section hidden={tab !== 'files'}><FilesTab /></section>
+          </>
         )}
       </main>
       {!settingsOpen && (
