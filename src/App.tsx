@@ -2,7 +2,9 @@ import { useState } from 'react'
 import FilesTab from './components/FilesTab'
 import InterviewTab from './components/InterviewTab'
 import Settings from './components/Settings'
+import UpdateTab from './components/UpdateTab'
 import VoiceTab from './components/VoiceTab'
+import WriteTab from './components/WriteTab'
 import { useData, useKeys } from './lib/storage'
 
 const TABS = [
@@ -40,8 +42,8 @@ export default function App() {
           <>
             <section hidden={tab !== 'voice'}><VoiceTab /></section>
             <section hidden={tab !== 'interview'}><InterviewTab /></section>
-            <section hidden={tab !== 'write'}><h2>글 쓰기</h2><p className="lead">준비 중이에요.</p></section>
-            <section hidden={tab !== 'update'}><h2>규칙 업데이트</h2><p className="lead">준비 중이에요.</p></section>
+            <section hidden={tab !== 'write'}><WriteTab onGoUpdate={() => setTab('update')} /></section>
+            <section hidden={tab !== 'update'}><UpdateTab /></section>
             <section hidden={tab !== 'files'}><FilesTab /></section>
           </>
         )}
