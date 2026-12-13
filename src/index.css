@@ -1,7 +1,12 @@
-@font-face { font-family: 'NanumSquareRound'; font-weight: 400; font-display: swap; src: url('./fonts/NanumSquareRoundR.woff2') format('woff2'); }
-@font-face { font-family: 'NanumSquareRound'; font-weight: 700; font-display: swap; src: url('./fonts/NanumSquareRoundB.woff2') format('woff2'); }
-@font-face { font-family: 'NanumSquareRound'; font-weight: 800; font-display: swap; src: url('./fonts/NanumSquareRoundEB.woff2') format('woff2'); }
-
+/* 글꼴은 공식 웹폰트 주소에서 불러옵니다. (글꼴 파일을 저장소에 넣지 않아요)
+   제목·글 영역: 마루 부리 / 본문: 프리텐다드 / 교정 메모: 이서윤체 */
+@font-face { font-family: 'MaruBuri'; font-weight: 400; font-display: swap; src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'MaruBuri'; font-weight: 600; font-display: swap; src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'MaruBuri'; font-weight: 700; font-display: swap; src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 400; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 700; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 800; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-ExtraBold.woff2') format('woff2'); }
+@font-face { font-family: 'LeeSeoyun'; font-weight: 400; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2202-2@1.0/LeeSeoyun.woff') format('woff'); }
 
 :root {
   --paper: #f4efe6;
@@ -12,13 +17,15 @@
   --rule-strong: #1d1b18;
   --red: #b3301f;
   --red-soft: #f1ddd6;
-  --serif: 'Nanum Myeongjo', 'NanumSquareRound', Georgia, serif;
+  --serif: 'MaruBuri', 'Nanum Myeongjo', 'Apple SD Gothic Neo', Georgia, serif;
+  --sans: 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --hand: 'LeeSeoyun', 'MaruBuri', cursive;
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
-  font-family: 'NanumSquareRound', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-family: var(--sans);
   font-size: 16px; line-height: 1.7; -webkit-text-size-adjust: 100%;
 }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -31,10 +38,10 @@ a { color: var(--red); text-underline-offset: 3px; }
 .app { max-width: 680px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 3px double var(--rule-strong); margin: 0 16px; padding-inline: 4px; }
 .brand { display: flex; align-items: center; gap: 10px; }
-.top h1 { font-family: var(--serif); font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+.top h1 { font-family: var(--serif); font-size: 19px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
 .seal {
   width: 30px; height: 30px; display: grid; place-items: center; background: var(--red); color: var(--paper);
-  font-family: var(--serif); font-weight: 800; font-size: 17px; line-height: 1; border-radius: 3px;
+  font-family: var(--serif); font-weight: 700; font-size: 17px; line-height: 1; border-radius: 3px;
   transform: rotate(-3deg); animation: stamp .45s cubic-bezier(.2,.9,.2,1) both;
 }
 @keyframes stamp { from { opacity: 0; transform: rotate(-3deg) scale(1.6); } to { opacity: 1; transform: rotate(-3deg) scale(1); } }
@@ -50,12 +57,12 @@ a { color: var(--red); text-underline-offset: 3px; }
 .tab[aria-selected='true'] { color: var(--ink); font-weight: 800; }
 .tab[aria-selected='true']::before { content: ''; position: absolute; left: 22%; right: 22%; top: -1px; height: 3px; background: var(--red); }
 
-h2 { font-family: var(--serif); font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; margin: 22px 0 6px; text-wrap: balance; }
+h2 { font-family: var(--serif); font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.25; margin: 22px 0 6px; text-wrap: balance; }
 .lead { color: var(--sub); margin: 0 0 18px; font-size: 14.5px; max-width: 34em; }
 
 /* 카드 대신 가는 줄로 구획을 나눕니다 */
 .card { border-top: 1px solid var(--rule); padding: 18px 0 6px; margin: 20px 0 0; }
-.card > b:first-child { font-family: var(--serif); font-size: 18px; font-weight: 800; }
+.card > b:first-child { font-family: var(--serif); font-size: 18px; font-weight: 700; }
 
 label.field { display: block; margin: 18px 0; font-weight: 700; font-size: 14.5px; }
 label.field .hint { display: block; font-weight: 400; color: var(--sub); font-size: 13px; line-height: 1.55; }
@@ -90,7 +97,7 @@ input[type='text']:focus, input[type='password']:focus { border-bottom-color: va
 
 /* 안내문: 색 상자 대신 글자 앞의 표시로 */
 .notice { margin: 12px 0; padding: 2px 0 2px 22px; font-size: 14px; position: relative; color: var(--ink); }
-.notice::before { position: absolute; left: 0; top: 0; font-family: var(--serif); font-weight: 800; color: var(--red); }
+.notice::before { position: absolute; left: 0; top: 0; font-family: var(--serif); font-weight: 700; color: var(--red); }
 .notice.warn::before { content: '※'; }
 .notice.err { color: var(--red); }
 .notice.err::before { content: '!'; left: 5px; }
@@ -98,8 +105,8 @@ input[type='text']:focus, input[type='password']:focus { border-bottom-color: va
 .notice.ok { color: var(--sub); }
 
 .providers { display: flex; gap: 22px; margin: 10px 0 4px; border-bottom: 1px solid var(--rule); }
-.prov { border: 0; background: none; padding: 8px 0 8px; cursor: pointer; font-family: var(--serif); font-weight: 800; font-size: 18px; color: var(--sub); text-align: left; position: relative; }
-.prov small { display: block; font-family: 'NanumSquareRound', sans-serif; font-weight: 400; font-size: 12px; color: var(--sub); }
+.prov { border: 0; background: none; padding: 8px 0 8px; cursor: pointer; font-family: var(--serif); font-weight: 700; font-size: 18px; color: var(--sub); text-align: left; position: relative; }
+.prov small { display: block; font-family: var(--sans); font-weight: 400; font-size: 12px; color: var(--sub); }
 .prov[aria-pressed='true'] { color: var(--ink); }
 .prov[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--red); }
 
@@ -108,8 +115,8 @@ input[type='text']:focus, input[type='password']:focus { border-bottom-color: va
 /* 인터뷰: 말풍선 대신 문답 기록 */
 .chat { margin: 16px 0; border-top: 1px solid var(--rule); }
 .bubble { position: relative; padding: 14px 0 14px 34px; border-bottom: 1px solid var(--rule); white-space: pre-wrap; overflow-wrap: anywhere; }
-.bubble::before { position: absolute; left: 0; top: 14px; font-family: var(--serif); font-weight: 800; }
-.bubble.ai { font-family: var(--serif); font-size: 17px; font-weight: 800; }
+.bubble::before { position: absolute; left: 0; top: 10px; font-family: var(--hand); font-weight: 400; font-size: 24px; line-height: 1.3; }
+.bubble.ai { font-family: var(--serif); font-size: 17px; font-weight: 700; }
 .bubble.ai::before { content: '문'; color: var(--red); }
 .bubble.me::before { content: '답'; color: var(--sub); }
 .bubble.me { color: var(--ink); }
@@ -123,7 +130,7 @@ input[type='text']:focus, input[type='password']:focus { border-bottom-color: va
 .tag.ok { color: var(--sub); }
 .tag.ok::before { content: '· '; }
 .tag.no { color: var(--red); }
-.card .tag.ok:only-child, .card b + .tag.ok { color: var(--red); border: 1.5px solid var(--red); padding: 0 8px; border-radius: 2px; transform: rotate(-3deg); font-family: var(--serif); font-weight: 800; font-size: 14px; }
+.card .tag.ok:only-child, .card b + .tag.ok { color: var(--red); border: 1.5px solid var(--red); padding: 0 8px; border-radius: 2px; transform: rotate(-3deg); font-family: var(--hand); font-weight: 400; font-size: 17px; line-height: 1.5; }
 .card b + .tag.ok::before { content: none; }
 .card b + .tag.no { border: 1.5px solid var(--sub); color: var(--sub); padding: 0 8px; border-radius: 2px; text-decoration: line-through; }
 
