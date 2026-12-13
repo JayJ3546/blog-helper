@@ -5,7 +5,7 @@ const files = import.meta.glob('../../prompts/*.md', {
   eager: true,
 }) as Record<string, string>
 
-export type PromptId = 1 | 2 | 3 | 4
+export type PromptId = 1 | 2 | 3 | 4 | 5
 
 export function getPrompt(id: PromptId): string {
   const hit = Object.entries(files).find(([path]) => {

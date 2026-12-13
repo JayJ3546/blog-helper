@@ -13,6 +13,12 @@ interface Form {
   reader: string
   extra: string
 }
+interface Split {
+  plan: string
+  reels: string
+  threads: string
+  formatOk: boolean
+}
 const EMPTY: Form = { topic: '', facts: '', photos: '', reader: '', extra: '' }
 
 export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
@@ -20,10 +26,13 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
   const [f, setF] = useState<Form>(EMPTY)
   const [formatOk, setFormatOk] = useState(true)
   const [truncated, setTruncated] = useState(false)
+  const [three, setThree] = useState(false)
+  const [split, setSplit] = useState<Split | null>(null)
   const { busy, error, run } = useTask()
 
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
   const draft = data.lastDraft
+  const shown = three ? split : null
 
   const generate = () =>
     run(async () => {
@@ -31,7 +40,7 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
         `[내 말투 가이드]\n${data.voiceGuide.trim() || '(아직 없음)'}`,
         `[내 작성 규칙]\n${data.rules.trim() || '(아직 없음)'}`,
       ].join('\n\n')
-      const system = [getPrompt(3), ctx, FORMAT.write].join('\n\n')
+      const system = three ? [getPrompt(3), getPrompt(5), ctx, FORMAT.split].join('\n\n') : [getPrompt(3), ctx, FORMAT.write].join('\n\n')
       const user = [
         `주제: ${f.topic.trim()}`,
         `겪은 일·핵심 내용(메모):\n${f.facts.trim() || '(없음)'}`,
@@ -40,7 +49,19 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
         f.extra.trim() && `추가 요청: ${f.extra.trim()}`,
       ].filter(Boolean).join('\n\n')
       const r = await callAI(system, [{ role: 'user', content: user }])
-      const body = extractTag(r.text, '초안')
+      const body = three ? extractTag(r.text, '블로그') : extractTag(r.text, '초안')
+      if (three) {
+        const reels = extractTag(r.text, '릴스')
+        const threads = extractTag(r.text, '쓰레드')
+        setSplit({
+          plan: extractTag(r.text, '포인트배분') ?? '',
+          reels: reels ?? '',
+          threads: threads ?? '',
+          formatOk: body !== null && reels !== null && threads !== null,
+        })
+      } else {
+        setSplit(null)
+      }
       const checks = extractTag(r.text, '확인필요')
       const text = (body ?? r.text).trim()
       const list = checks ? toList(checks).filter((c) => c !== '없음') : []
@@ -60,6 +81,11 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
         <Notice kind="warn">말투 가이드와 작성 규칙이 둘 다 없어요. 지금도 쓸 수 있지만 내 말투가 반영되지 않아요.</Notice>
       )}
 
+      <div className="providers" role="group" aria-label="만들 글">
+        <button className="prov" aria-pressed={!three} onClick={() => setThree(false)}>블로그만<small>글 하나</small></button>
+        <button className="prov" aria-pressed={three} onClick={() => setThree(true)}>세 가지로 나눠 쓰기<small>릴스 · 쓰레드 · 블로그</small></button>
+      </div>
+
       <label className="field">주제<input type="text" value={f.topic} onChange={set('topic')} placeholder="예: 성수동 빵집 방문 후기" /></label>
       <label className="field">겪은 일·핵심 내용<span className="hint">가격, 시간, 느낀 점 등을 두서없이 적어도 돼요.</span><textarea value={f.facts} onChange={set('facts')} /></label>
       <label className="field">사진 메모<span className="hint">사진은 올릴 수 없어요. 어떤 사진인지 한 줄씩 적어 주세요.</span><textarea value={f.photos} onChange={set('photos')} style={{ minHeight: 80 }} placeholder={'1. 가게 외관\n2. 소금빵 단면'} /></label>
@@ -67,11 +93,36 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
       <label className="field">추가 요청 (선택)<input type="text" value={f.extra} onChange={set('extra')} placeholder="예: 1500자 안팎, 광고 표기 넣기" /></label>
 
       <div className="row">
-        <button className="btn" onClick={generate} disabled={busy || !f.topic.trim()}>{busy ? '쓰는 중…' : draft ? '초안 다시 쓰기' : '초안 쓰기'}</button>
+        <button className="btn" onClick={generate} disabled={busy || !f.topic.trim()}>{busy ? '쓰는 중…' : draft ? (three ? '다시 나눠 쓰기' : '초안 다시 쓰기') : (three ? '세 가지 쓰기' : '초안 쓰기')}</button>
       </div>
       {busy && <Busy>초안을 쓰고 있어요. 30초~1분 걸릴 수 있어요.</Busy>}
       {error && <Notice kind="err">{error}</Notice>}
 
+      {draft && shown && split && (
+        <>
+          {!split.formatOk && <Notice kind="warn">AI가 정해진 형식을 따르지 않은 부분이 있어요. 비어 있는 칸은 아래 블로그 칸에 전체 답이 들어 있을 수 있어요.</Notice>}
+          {split.plan && (
+            <div className="card">
+              <b>포인트 배분</b>
+              <div className="out" style={{ fontFamily: 'var(--sans)', marginTop: 6 }}>{split.plan}</div>
+            </div>
+          )}
+          {split.reels && (
+            <div className="card">
+              <b>릴스</b>
+              <textarea className="tall" value={split.reels} onChange={(e) => setSplit({ ...split, reels: e.target.value })} />
+              <div className="row"><CopyButton text={split.reels} label="릴스 복사" /></div>
+            </div>
+          )}
+          {split.threads && (
+            <div className="card">
+              <b>쓰레드</b>
+              <textarea className="tall" style={{ minHeight: 180 }} value={split.threads} onChange={(e) => setSplit({ ...split, threads: e.target.value })} />
+              <div className="row"><CopyButton text={split.threads} label="쓰레드 복사" /></div>
+            </div>
+          )}
+        </>
+      )}
       {draft && (
         <>
           {!formatOk && <Notice kind="warn">AI가 정해진 형식을 따르지 않아서 답 전체를 초안으로 보여드려요. '확인 필요 목록'은 비어 있을 수 있어요.</Notice>}
@@ -81,10 +132,10 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
             {draft.checks.length ? <ul style={{ margin: '6px 0 0', paddingLeft: 20 }}>{draft.checks.map((c, i) => <li key={i}>{c}</li>)}</ul> : <p className="muted" style={{ margin: '4px 0 0' }}>AI가 적은 확인 항목이 없어요. 그래도 사실은 직접 한 번 확인해 주세요.</p>}
           </div>
           <div className="card">
-            <b>초안</b>
+            <b>{shown ? '블로그' : '초안'}</b>
             <textarea className="tall" value={draft.text} onChange={(e) => editDraft(e.target.value)} />
             <div className="row">
-              <CopyButton text={draft.text} label="초안 복사" />
+              <CopyButton text={draft.text} label={shown ? '블로그 복사' : '초안 복사'} />
               <button className="btn plain" onClick={onGoUpdate}>고친 글로 규칙 업데이트 →</button>
             </div>
             <p className="muted" style={{ marginBottom: 0 }}>이 초안은 4번 '규칙 업데이트'에 자동으로 채워져요.</p>
