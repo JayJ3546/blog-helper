@@ -64,8 +64,8 @@ h2 { font-family: var(--serif); font-size: 28px; font-weight: 700; letter-spacin
 .card { border-top: 1px solid var(--rule); padding: 18px 0 6px; margin: 20px 0 0; }
 .card > b:first-child { font-family: var(--serif); font-size: 18px; font-weight: 700; }
 
-label.field { display: block; margin: 18px 0; font-weight: 700; font-size: 14.5px; }
-label.field .hint { display: block; font-weight: 400; color: var(--sub); font-size: 13px; line-height: 1.55; }
+.field { display: block; margin: 18px 0; font-weight: 700; font-size: 14.5px; }
+.field .hint { display: block; font-weight: 400; color: var(--sub); font-size: 13px; line-height: 1.55; }
 input[type='text'], input[type='password'], select {
   width: 100%; margin-top: 4px; padding: 9px 2px; background: transparent; border: 0; border-bottom: 1.5px solid var(--rule-strong);
   border-radius: 0; font-weight: 400; font-size: 16px;
@@ -134,5 +134,17 @@ input[type='text']:focus, input[type='password']:focus { border-bottom-color: va
 .card b + .tag.ok::before { content: none; }
 .card b + .tag.no { border: 1.5px solid var(--sub); color: var(--sub); padding: 0 8px; border-radius: 2px; text-decoration: line-through; }
 
-h2, .lead, .notice, label.field { word-break: keep-all; overflow-wrap: break-word; }
+h2, .lead, .notice, .field { word-break: keep-all; overflow-wrap: break-word; }
 .providers + .card { border-top: 0; padding-top: 8px; margin-top: 8px; }
+
+/* 사진 트레이 */
+.photos { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.photos li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-weight: 400; }
+.photos img { width: 84px; height: 84px; object-fit: cover; border-radius: 2px; flex: none; background: var(--sheet); }
+.photo-body { flex: 1; min-width: 0; }
+.photo-btns { display: flex; gap: 0; margin-top: 2px; }
+.photo-btns .btn { min-height: 36px; padding-inline: 8px; font-size: 14px; }
+.layout-preview { margin-top: 10px; }
+.layout-preview img { display: block; width: 100%; max-height: 420px; object-fit: contain; background: var(--sheet); margin: 14px 0 4px; border: 1px solid var(--rule); border-radius: 2px; }
+.layout-preview .cap { font-family: var(--hand); font-size: 15px; color: var(--sub); margin: 0 0 10px; }
+.layout-preview p { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--serif); line-height: 1.85; margin: 10px 0; }

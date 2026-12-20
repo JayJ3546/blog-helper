@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { callAI } from '../lib/ai'
-import { extractTag, FORMAT, toList } from '../lib/format'
+import { checkPhotoMarkers, extractTag, FORMAT, splitByPhotos, toList } from '../lib/format'
+import { downloadPhotoZip, PHOTO_FORMAT, photoPrompt, type Photo } from '../lib/photos'
+import PhotoTray from './PhotoTray'
 import { getPrompt } from '../lib/prompts'
 import { updateData, useData } from '../lib/storage'
 import { useTask } from '../lib/useTask'
@@ -29,6 +31,7 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
   const [truncated, setTruncated] = useState(false)
   const [three, setThree] = useState(false)
   const [split, setSplit] = useState<Split | null>(null)
+  const [photos, setPhotos] = useState<Photo[]>([])
   const { busy, error, run } = useTask()
 
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
@@ -41,11 +44,12 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
         `[내 말투 가이드]\n${data.voiceGuide.trim() || '(아직 없음)'}`,
         `[내 작성 규칙]\n${data.rules.trim() || '(아직 없음)'}`,
       ].join('\n\n')
-      const system = three ? [getPrompt(3), getPrompt(5), ctx, FORMAT.split].join('\n\n') : [getPrompt(3), ctx, FORMAT.write].join('\n\n')
+      const fmt = three ? FORMAT.split : FORMAT.write
+      const system = [getPrompt(3), three ? getPrompt(5) : '', ctx, photos.length ? `${fmt}\n${PHOTO_FORMAT}` : fmt].filter(Boolean).join('\n\n')
       const user = [
         `주제: ${f.topic.trim()}`,
         `겪은 일·핵심 내용(메모):\n${f.facts.trim() || '(없음)'}`,
-        `사진 메모:\n${f.photos.trim() || '(없음)'}`,
+        photos.length ? photoPrompt(photos) : `사진 메모:\n${f.photos.trim() || '(없음)'}`,
         f.reader.trim() && `독자: ${f.reader.trim()}`,
         f.extra.trim() && `추가 요청: ${f.extra.trim()}`,
       ].filter(Boolean).join('\n\n')
@@ -74,6 +78,9 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
       updateData({ lastDraft: { title: text.split('\n')[0].slice(0, 60), text, checks: list, at: Date.now() } })
     })
 
+  const parts = draft && photos.length ? splitByPhotos(draft.text) : []
+  const photoWarn = photos.length ? checkPhotoMarkers(parts, photos.length) : []
+
   const editDraft = (text: string) => draft && updateData({ lastDraft: { ...draft, text } })
 
   return (
@@ -91,7 +98,10 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
 
       <label className="field">주제<input type="text" value={f.topic} onChange={set('topic')} placeholder="예: 성수동 빵집 방문 후기" /></label>
       <label className="field">겪은 일·핵심 내용<span className="hint">가격, 시간, 느낀 점 등을 두서없이 적어도 돼요.</span><textarea value={f.facts} onChange={set('facts')} /></label>
-      <label className="field">사진 메모<span className="hint">사진은 올릴 수 없어요. 어떤 사진인지 한 줄씩 적어 주세요.</span><textarea value={f.photos} onChange={set('photos')} style={{ minHeight: 80 }} placeholder={'1. 가게 외관\n2. 소금빵 단면'} /></label>
+      <PhotoTray photos={photos} setPhotos={(fn) => setPhotos(fn)} />
+      {photos.length === 0 && (
+        <label className="field">사진 메모 (사진을 올리지 않을 때)<span className="hint">어떤 사진을 넣을지 한 줄씩 적어 주세요.</span><textarea value={f.photos} onChange={set('photos')} style={{ minHeight: 80 }} placeholder={'1. 가게 외관\n2. 소금빵 단면'} /></label>
+      )}
       <label className="field">독자 (선택)<input type="text" value={f.reader} onChange={set('reader')} /></label>
       <label className="field">추가 요청 (선택)<input type="text" value={f.extra} onChange={set('extra')} placeholder="예: 1500자 안팎, 광고 표기 넣기" /></label>
 
@@ -150,6 +160,29 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
             </div>
             <p className="muted" style={{ marginBottom: 0 }}>이 초안은 4번 '규칙 업데이트'에 자동으로 채워져요.</p>
           </div>
+          {photos.length > 0 && (
+            <div className="card">
+              <b>사진 배치 미리보기</b>
+              <p className="muted" style={{ margin: '2px 0 0' }}>글 안의 [사진N] 자리에 사진이 들어간 모습이에요. 위치를 바꾸려면 위 글에서 [사진N] 줄을 옮기세요.</p>
+              {photoWarn.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
+              <div className="layout-preview">
+                {parts.map((pt, i) =>
+                  pt.kind === 'text' ? (
+                    <p key={i}>{pt.text}</p>
+                  ) : photos[pt.n - 1] ? (
+                    <div key={i}>
+                      <img src={photos[pt.n - 1].url} alt={`사진 ${pt.n}`} />
+                      <p className="cap">사진{pt.n} · {photos[pt.n - 1].memo.trim() || '메모 없음'}</p>
+                    </div>
+                  ) : null,
+                )}
+              </div>
+              <div className="row">
+                <button className="btn" onClick={() => downloadPhotoZip(photos)}>사진 순서대로 내려받기 (zip)</button>
+              </div>
+              <p className="muted" style={{ marginBottom: 0 }}>zip 안에는 01, 02… 번호가 붙은 사진과 배치표가 들어 있어요. 블로그 에디터에 올릴 때 번호 순서대로 올리면 돼요.</p>
+            </div>
+          )}
         </>
       )}
     </div>

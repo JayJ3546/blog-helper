@@ -68,3 +68,38 @@ export const FORMAT = {
 </수정안>
 - 블록 밖에는 아무것도 쓰지 마세요. 제안할 게 없으면 <수정안> 없이 이유만 한두 줄로 쓰세요.`,
 }
+
+export type DraftPart = { kind: 'text'; text: string } | { kind: 'photo'; n: number }
+
+/** 글을 [사진N] 단독 줄 기준으로 나눠, 미리보기에서 실제 사진을 끼워 넣을 수 있게 합니다. */
+export function splitByPhotos(text: string): DraftPart[] {
+  const parts: DraftPart[] = []
+  let buf: string[] = []
+  const flush = () => {
+    const t = buf.join('\n').trim()
+    if (t) parts.push({ kind: 'text', text: t })
+    buf = []
+  }
+  for (const line of text.split('\n')) {
+    const m = line.match(/^\s*\[\s*사진\s*(\d+)\s*\]\s*$/)
+    if (m) {
+      flush()
+      parts.push({ kind: 'photo', n: Number(m[1]) })
+    } else buf.push(line)
+  }
+  flush()
+  return parts
+}
+
+/** 글에 들어간 사진 표시가 실제 사진 수와 맞는지 확인합니다. */
+export function checkPhotoMarkers(parts: DraftPart[], count: number): string[] {
+  const used = parts.flatMap((p) => (p.kind === 'photo' ? [p.n] : []))
+  const msgs: string[] = []
+  const missing = Array.from({ length: count }, (_, i) => i + 1).filter((n) => !used.includes(n))
+  if (missing.length) msgs.push(`글에 빠진 사진: ${missing.map((n) => `사진${n}`).join(', ')}`)
+  const dup = used.filter((n, i) => used.indexOf(n) !== i)
+  if (dup.length) msgs.push(`두 번 이상 들어간 사진: ${[...new Set(dup)].map((n) => `사진${n}`).join(', ')}`)
+  const over = used.filter((n) => n < 1 || n > count)
+  if (over.length) msgs.push(`없는 사진 번호: ${[...new Set(over)].join(', ')}`)
+  return msgs
+}
