@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { callAI } from '../lib/ai'
 import { checkPhotoMarkers, extractTag, FORMAT, splitByPhotos, toList } from '../lib/format'
-import { downloadPhotoZip, PHOTO_FORMAT, photoPrompt, type Photo } from '../lib/photos'
+import { PHOTO_FORMAT, photoPrompt, type Photo } from '../lib/photos'
+import PhotoSave from './PhotoSave'
 import PhotoTray from './PhotoTray'
 import { getPrompt } from '../lib/prompts'
 import { updateData, useData } from '../lib/storage'
@@ -160,6 +161,7 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
             </div>
             <p className="muted" style={{ marginBottom: 0 }}>이 초안은 4번 '규칙 업데이트'에 자동으로 채워져요.</p>
           </div>
+          {photos.length > 0 && <PhotoSave photos={photos} text={draft.text} />}
           {photos.length > 0 && (
             <div className="card">
               <b>사진 배치 미리보기</b>
@@ -177,10 +179,6 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
                   ) : null,
                 )}
               </div>
-              <div className="row">
-                <button className="btn" onClick={() => downloadPhotoZip(photos)}>사진 순서대로 내려받기 (zip)</button>
-              </div>
-              <p className="muted" style={{ marginBottom: 0 }}>zip 안에는 01, 02… 번호가 붙은 사진과 배치표가 들어 있어요. 블로그 에디터에 올릴 때 번호 순서대로 올리면 돼요.</p>
             </div>
           )}
         </>

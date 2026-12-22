@@ -67,3 +67,48 @@ export function photoPrompt(photos: Photo[]): string {
 
 export const PHOTO_FORMAT = `- 사용자가 사진 목록을 줬습니다. 사진은 직접 볼 수 없으니, 각 사진의 내용은 사용자가 적은 메모에 있는 것만 쓰고 메모에 없는 장면·사물·분위기를 지어내지 마세요. 메모가 없는 사진은 설명 없이 위치만 잡으세요.
 - 블로그 글 본문에서 사진이 들어갈 자리에 "[사진1]"처럼 번호만 적은 줄을 따로 쓰세요. 모든 사진을 한 번씩, 번호 순서대로 쓰고, 사진 앞뒤 문단은 그 사진의 메모와 어울리게 쓰세요. 사진 설명 문장은 사진 줄 바로 아래에 이어 쓰세요. 릴스·클립·쓰레드에는 [사진N] 표시를 쓰지 마세요.`
+
+export type SaveMode = 'share' | 'files' | 'zip'
+
+/** 기기에 맞는 사진 저장 방법: 아이폰은 공유 창, 안드로이드는 낱장 저장, 컴퓨터는 zip */
+export function saveMode(): SaveMode {
+  const ua = navigator.userAgent
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  if (ios) {
+    const probe = new File([new Uint8Array(1)], '01.jpg', { type: 'image/jpeg' })
+    return navigator.canShare?.({ files: [probe] }) ? 'share' : 'zip'
+  }
+  return /Android/.test(ua) ? 'files' : 'zip'
+}
+
+/** 한 번에 저장하는 장수. 많은 사진을 한꺼번에 넘기면 실패할 수 있어서 나눕니다. */
+export const SAVE_BATCH = 10
+
+/** start번째부터 SAVE_BATCH장을 저장합니다. 사용자가 공유 창을 닫으면 false를 돌려줍니다. */
+export async function savePhotos(photos: Photo[], start: number, mode: 'share' | 'files'): Promise<boolean> {
+  const files = photos
+    .slice(start, start + SAVE_BATCH)
+    // 한글 파일명은 일부 브라우저에서 'download'로 바뀌어 순서를 잃으므로 번호만 씁니다.
+    .map((p, i) => new File([p.blob], `${String(start + i + 1).padStart(2, '0')}.jpg`, { type: 'image/jpeg' }))
+  if (mode === 'share') {
+    try {
+      await navigator.share({ files })
+      return true
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return false
+      throw new Error('사진 저장 창을 열지 못했어요. 아래 zip으로 내려받아 주세요.')
+    }
+  }
+  for (const f of files) {
+    const url = URL.createObjectURL(f)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = f.name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10000)
+    await new Promise((r) => setTimeout(r, 300)) // 연달아 저장할 때 빠지는 사진이 없도록 간격을 둡니다
+  }
+  return true
+}

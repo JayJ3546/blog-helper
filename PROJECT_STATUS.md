@@ -66,9 +66,8 @@
 
 ## 7. 배포 현황
 
-- **GitHub**: 비공개 저장소에 전체 코드 푸시 완료. GitHub Pages 자동 배포 설정(`.github/workflows/pages.yml`)도 포함.
-- **GitHub Pages 미완료**: 무료 계정은 비공개 저장소에 Pages 불가 → 저장소를 공개로 바꾸고 Settings → Pages → Source를 "GitHub Actions"로 설정해야 함(작업 환경에서 불가, 사용자가 직접). 앱에 키가 없어 공개해도 안전.
-- **Netlify 시도 실패**: 사이트를 만들고 업로드했으나 **계정 크레딧 한도 초과**로 배포가 건너뛰어짐. 사이트 기본값이 "팀 로그인(SSO) 필요"라 배포돼도 폰에서 못 열 수 있음. 사용자가 비어 있는 사이트를 직접 삭제하기로 함(작업 환경에 삭제 도구 없음).
+- **GitHub**: 전체 코드 푸시 완료. (저장소는 비공개로 두는 것을 권장)
+- **Cloudflare Workers 배포 완료**: https://blog-helper.gioeei.workers.dev (`main`에 푸시하면 자동 배포)
 
 ## 8. 셀링 포인트 (판매 전략 관점)
 
@@ -91,8 +90,8 @@
 ## 9. 앞으로의 방향 (제안, 우선순위 순)
 
 1. **실사용 검증**: 본인 Gemini 무료 키로 말투 추출 결과가 본인 글처럼 나오는지 시험 → 프롬프트(`prompts/*.md`)를 실제 지침으로 교체. ChatGPT 연결 테스트.
-2. **배포**: GitHub Pages(저장소 공개 전환) 또는 대안 호스팅 → 폰에서 실제 사진으로 시험.
-3. **Aside 연결**: 앱이 만든 글·사진 순서·배치표를 Aside 작업 지시문으로 내보내기 (사진 임시저장 약속 완성).
+2. **폰 시험**: 배포된 주소에서 실제 키와 실제 사진으로 시험.
+3. **Aside 연결(선택 옵션)**: 기본 상품은 앱만으로 폰에서 끝나는 흐름. Aside 지시문은 컴퓨터가 있는 사람을 위한 유료 팩 추가 자료로 제공.
 4. **판매 준비**: 증거 영상(메모 하나로 네 채널 글이 나오는 과정 녹화), 지인 1~2명 남의 환경 테스트, 판매 페이지 문구·릴스 훅, 리틀리 등 결제.
 5. **보강 후보**: 릴스·클립·쓰레드 결과 저장(현재 새로고침 시 사라짐), 틱톡 채널 추가, 모델 이름 오래됨 대응 안내.
 
@@ -111,6 +110,5 @@ blog-helper/
   prompts/            1-말투추출, 2-규칙인터뷰, 3-글쓰기, 4-규칙업데이트, 5-채널나누기 (.md, 임시 프롬프트)
   src/lib/            storage(저장 한 곳), ai(3사 호출), format(답변 형식·해석), photos(사진), exportKit(지침 내보내기), backup
   src/components/     VoiceTab, InterviewTab, WriteTab(+PhotoTray), UpdateTab, FilesTab, Settings
-  .github/workflows/  pages.yml (GitHub Pages 자동 배포)
   README.md           실행법·프롬프트 바꾸는 법
 ```
