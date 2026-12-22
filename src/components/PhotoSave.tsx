@@ -28,7 +28,7 @@ export default function PhotoSave({ photos, text }: { photos: Photo[]; text: str
   return (
     <div className="card">
       <b>네이버 블로그에 올리기</b>
-      <ol style={{ paddingLeft: 20, margin: '10px 0' }}>
+      <ol className="steps">
         <li>
           {mode === 'share' && '사진을 저장해요. 창이 뜨면 "이미지 저장"을 누르세요.'}
           {mode === 'files' && '사진을 저장해요. 갤러리의 다운로드 앨범에 들어가요.'}
@@ -49,19 +49,14 @@ export default function PhotoSave({ photos, text }: { photos: Photo[]; text: str
             )}
           </div>
         </li>
-        <li style={{ marginTop: 14 }}>
+        <li>
           글을 복사해서 네이버 글쓰기에 붙여넣어요.
           <div className="row"><CopyButton text={text} label="글 전체 복사" /></div>
         </li>
-        <li style={{ marginTop: 14 }}>[사진1], [사진2] 자리마다 사진을 넣고, 그 글자는 지워요.</li>
+        <li>[사진1], [사진2] 자리마다 사진을 넣고, 그 글자는 지워요.</li>
       </ol>
       {err && <Notice kind="err">{err}</Notice>}
-      {mode !== 'zip' && (
-        <>
-          <p className="muted" style={{ margin: 0 }}>다른 앱에 오래 다녀오면 올린 사진이 사라질 수 있어요. 사진부터 저장하고 넘어가세요.</p>
-          <div className="row"><button className="btn plain" disabled={busy} onClick={() => run(() => downloadPhotoZip(photos))}>zip으로 내려받기</button></div>
-        </>
-      )}
+      {mode !== 'zip' && <div className="row"><button className="btn plain" disabled={busy} onClick={() => run(() => downloadPhotoZip(photos))}>zip으로 내려받기</button></div>}
     </div>
   )
 }

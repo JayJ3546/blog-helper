@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { callAI } from '../lib/ai'
 import { extractAll, extractTag, FORMAT, outsideTags } from '../lib/format'
+import { buildRequest, useManual } from '../lib/manual'
 import { getPrompt } from '../lib/prompts'
 import { updateData, useData } from '../lib/storage'
+import { useSticky } from '../lib/sticky'
 import { useTask } from '../lib/useTask'
 import { Busy, Notice } from './Common'
+import ManualRun from './ManualRun'
 
 interface Proposal {
   title: string
@@ -18,8 +21,9 @@ interface Proposal {
 export default function UpdateTab() {
   const data = useData()
   // null = 아직 직접 고치지 않음 → 3번 탭에서 만든 초안을 그대로 보여줍니다.
-  const [draftEdit, setDraftEdit] = useState<string | null>(null)
-  const [finalText, setFinalText] = useState('')
+  const [draftEdit, setDraftEdit] = useSticky<string | null>('update.draft', null)
+  const [finalText, setFinalText] = useSticky('update.final', '')
+  const manual = useManual()
   const [props, setProps] = useState<Proposal[] | null>(null)
   const [rawNote, setRawNote] = useState<string | null>(null)
   const { busy, error, run } = useTask()
@@ -27,32 +31,42 @@ export default function UpdateTab() {
   const draft = draftEdit ?? data.lastDraft?.text ?? ''
   const fromWrite = draftEdit === null && !!data.lastDraft
 
+  const request = () => {
+    const system = [getPrompt(4), `[현재 작성 규칙]\n${data.rules.trim() || '(아직 없음)'}`, FORMAT.update].join('\n\n')
+    const user = `[AI 초안]\n${draft.trim()}\n\n[내가 고친 최종본]\n${finalText.trim()}`
+    return { system, user }
+  }
+
+  const show = (text: string) => {
+    setRawNote(null)
+    const blocks = extractAll(text, '수정안')
+    const list: Proposal[] = blocks
+      .map((b) => ({
+        title: extractTag(b, '제목') ?? '',
+        reason: extractTag(b, '이유') ?? '',
+        before: extractTag(b, '기존') ?? '',
+        after: extractTag(b, '변경') ?? '',
+        status: 'pending' as const,
+      }))
+      .filter((p) => p.after)
+    if (list.length) {
+      setProps(list)
+      const note = outsideTags(text, ['수정안'])
+      if (note) setRawNote(note)
+    } else {
+      // 형식이 달라도 화면이 깨지지 않게, 받은 답을 그대로 보여줍니다.
+      setProps([])
+      setRawNote(text.trim())
+    }
+  }
+
   const analyze = () =>
     run(async () => {
       setProps(null)
       setRawNote(null)
-      const system = [getPrompt(4), `[현재 작성 규칙]\n${data.rules.trim() || '(아직 없음)'}`, FORMAT.update].join('\n\n')
-      const user = `[AI 초안]\n${draft.trim()}\n\n[내가 고친 최종본]\n${finalText.trim()}`
-      const r = await callAI(system, [{ role: 'user', content: user }])
-      const blocks = extractAll(r.text, '수정안')
-      const list: Proposal[] = blocks
-        .map((b) => ({
-          title: extractTag(b, '제목') ?? '',
-          reason: extractTag(b, '이유') ?? '',
-          before: extractTag(b, '기존') ?? '',
-          after: extractTag(b, '변경') ?? '',
-          status: 'pending' as const,
-        }))
-        .filter((p) => p.after)
-      if (list.length) {
-        setProps(list)
-        const note = outsideTags(r.text, ['수정안'])
-        if (note) setRawNote(note)
-      } else {
-        // 형식이 달라도 화면이 깨지지 않게, 받은 답을 그대로 보여줍니다.
-        setProps([])
-        setRawNote(r.text.trim())
-      }
+      const q = request()
+      const r = await callAI(q.system, [{ role: 'user', content: q.user }])
+      show(r.text)
     })
 
   const approve = (i: number) => {
@@ -89,9 +103,10 @@ export default function UpdateTab() {
       </label>
 
       <div className="row">
-        <button className="btn" onClick={analyze} disabled={busy || !draft.trim() || !finalText.trim()}>{busy ? '비교 중…' : '차이 분석하고 수정안 받기'}</button>
+        {!manual && <button className="btn" onClick={analyze} disabled={busy || !draft.trim() || !finalText.trim()}>{busy ? '비교 중…' : '차이 분석하고 수정안 받기'}</button>}
         {draftEdit !== null && data.lastDraft && <button className="btn plain" onClick={() => setDraftEdit(null)}>3번 초안 다시 가져오기</button>}
       </div>
+      {manual && <ManualRun id="update" disabled={!draft.trim() || !finalText.trim()} build={() => { const q = request(); return buildRequest(q.system, q.user) }} onAnswer={show} />}
       {busy && <Busy>두 글을 비교하고 있어요.</Busy>}
       {error && <Notice kind="err">{error}</Notice>}
 

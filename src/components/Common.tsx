@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { copyText } from '../lib/clipboard'
 
 export function Notice({ kind, children }: { kind: 'warn' | 'err' | 'ok'; children: ReactNode }) {
   return <div className={`notice ${kind}`} style={{ whiteSpace: 'pre-wrap' }}>{children}</div>
@@ -7,17 +8,7 @@ export function Notice({ kind, children }: { kind: 'warn' | 'err' | 'ok'; childr
 export function CopyButton({ text, label = '복사' }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      // 클립보드 권한이 없을 때를 위한 예비 방법
-      const ta = document.createElement('textarea')
-      ta.value = text
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand('copy')
-      ta.remove()
-    }
+    if (!(await copyText(text))) return
     setDone(true)
     setTimeout(() => setDone(false), 1500)
   }

@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { callAI, type Msg } from '../lib/ai'
 import { extractTag, FORMAT, outsideTags } from '../lib/format'
+import { buildRequest, useManual } from '../lib/manual'
 import { getPrompt } from '../lib/prompts'
 import { updateData, useData } from '../lib/storage'
 import { useTask } from '../lib/useTask'
 import { Busy, Notice } from './Common'
+import ManualRun from './ManualRun'
 
 const START = '인터뷰를 시작해 주세요.'
 const STOP = '여기까지만 할게요. 지금까지 답한 내용으로 작성 규칙을 정리해 주세요.'
 
 export default function InterviewTab() {
   const data = useData()
+  const manual = useManual()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [final, setFinal] = useState<{ text: string; formatOk: boolean } | null>(null)
@@ -44,6 +47,12 @@ export default function InterviewTab() {
         setMsgs([...history, { role: 'assistant', content: r.text.trim() }])
       }
     })
+
+  const showAnswer = (text: string) => {
+    const rules = extractTag(text, '작성규칙')
+    setSaved(false)
+    setFinal({ text: rules ?? text.trim(), formatOk: rules !== null })
+  }
 
   const start = () => {
     setFinal(null)
@@ -85,7 +94,16 @@ export default function InterviewTab() {
       <p className="lead">AI가 하나씩 물어보는 질문에 답하면, 내 블로그 작성 규칙이 정리돼요.</p>
       {!data.voiceGuide.trim() && <Notice kind="warn">말투 가이드가 아직 없어요. 없어도 되지만, 1번에서 만들어 두면 질문이 더 정확해져요.</Notice>}
 
-      {msgs.length === 0 ? (
+      {manual ? (
+        <ManualRun
+          id="interview"
+          build={() => buildRequest(system(), START)}
+          onAnswer={showAnswer}
+          copyLabel="인터뷰 요청문 복사"
+          sendHint={'쓰던 AI의 새 채팅에 붙여넣고, 질문에 하나씩 답해요. 그만하고 싶으면 "여기까지"라고 보내요.'}
+          pasteHint="AI가 마지막에 정리해 준 작성 규칙을 복사해서 붙여넣어요."
+        />
+      ) : msgs.length === 0 ? (
         <div className="row"><button className="btn" onClick={start} disabled={busy}>인터뷰 시작</button></div>
       ) : (
         <>
@@ -126,7 +144,7 @@ export default function InterviewTab() {
           <textarea className="tall" value={final.text} onChange={(e) => { setFinal({ ...final, text: e.target.value }); setSaved(false) }} />
           <div className="row">
             <button className="btn" onClick={save} disabled={!final.text.trim()}>{data.rules.trim() ? '저장 (덮어쓰기)' : '저장'}</button>
-            <button className="btn plain" onClick={reset}>새로 인터뷰</button>
+            {!manual && <button className="btn plain" onClick={reset}>새로 인터뷰</button>}
           </div>
           {saved && <Notice kind="ok">저장했어요. '글 쓰기'에서 바로 쓰여요.</Notice>}
         </div>

@@ -148,3 +148,10 @@ h2, .lead, .notice, .field { word-break: keep-all; overflow-wrap: break-word; }
 .layout-preview img { display: block; width: 100%; max-height: 420px; object-fit: contain; background: var(--sheet); margin: 14px 0 4px; border: 1px solid var(--rule); border-radius: 2px; }
 .layout-preview .cap { font-family: var(--hand); font-size: 15px; color: var(--sub); margin: 0 0 10px; }
 .layout-preview p { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--serif); line-height: 1.85; margin: 10px 0; }
+
+.steps { padding-left: 22px; margin: 16px 0; }
+.steps > li + li { margin-top: 18px; }
+.steps > li::marker { font-family: var(--serif); font-weight: 700; color: var(--red); }
+.steps textarea { margin-top: 10px; }
+.chat-links { gap: 18px; margin-top: 6px; }
+.chat-links a { min-height: 40px; display: inline-flex; align-items: center; color: var(--ink); text-underline-offset: 4px; }

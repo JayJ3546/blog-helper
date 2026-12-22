@@ -5,7 +5,7 @@ import Settings from './components/Settings'
 import UpdateTab from './components/UpdateTab'
 import VoiceTab from './components/VoiceTab'
 import WriteTab from './components/WriteTab'
-import { useData, useKeys } from './lib/storage'
+import { useSticky } from './lib/sticky'
 
 const TABS = [
   { id: 'voice', label: '말투 추출', short: '말투' },
@@ -17,13 +17,8 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id']
 
 export default function App() {
-  const data = useData()
-  const keys = useKeys()
-  const [tab, setTab] = useState<TabId>('voice')
-  const [showSettings, setShowSettings] = useState(false)
-
-  const hasKey = !!keys[data.provider]
-  const settingsOpen = !hasKey || showSettings
+  const [tab, setTab] = useSticky<TabId>('tab-open', 'voice')
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   return (
     <div className="app">
@@ -32,24 +27,20 @@ export default function App() {
           <span className="seal" aria-hidden="true">말</span>
           <h1>내 말투 블로그 도우미</h1>
         </div>
-        {hasKey && (
-          <button className="btn plain" onClick={() => setShowSettings((s) => !s)}>
-            {showSettings ? '닫기' : '설정'}
-          </button>
-        )}
+        <button className="btn plain" onClick={() => setSettingsOpen((s) => !s)}>
+          {settingsOpen ? '닫기' : '설정'}
+        </button>
       </header>
       <main className="main">
-        {settingsOpen ? (
-          <Settings first={!hasKey} onDone={() => setShowSettings(false)} />
-        ) : (
-          <>
-            <section hidden={tab !== 'voice'}><VoiceTab /></section>
-            <section hidden={tab !== 'interview'}><InterviewTab /></section>
-            <section hidden={tab !== 'write'}><WriteTab onGoUpdate={() => setTab('update')} /></section>
-            <section hidden={tab !== 'update'}><UpdateTab /></section>
-            <section hidden={tab !== 'files'}><FilesTab /></section>
-          </>
-        )}
+        {settingsOpen && <Settings onDone={() => setSettingsOpen(false)} />}
+        {/* 설정을 열어도 탭을 없애지 않고 숨겨서, 쓰던 내용이 남게 합니다. */}
+        <div hidden={settingsOpen}>
+          <section hidden={tab !== 'voice'}><VoiceTab /></section>
+          <section hidden={tab !== 'interview'}><InterviewTab /></section>
+          <section hidden={tab !== 'write'}><WriteTab onGoUpdate={() => setTab('update')} /></section>
+          <section hidden={tab !== 'update'}><UpdateTab /></section>
+          <section hidden={tab !== 'files'}><FilesTab /></section>
+        </div>
       </main>
       {!settingsOpen && (
         <nav className="tabs" aria-label="메뉴">

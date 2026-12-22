@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { callAI } from '../lib/ai'
 import { checkPhotoMarkers, extractTag, FORMAT, splitByPhotos, toList } from '../lib/format'
-import { PHOTO_FORMAT, photoPrompt, type Photo } from '../lib/photos'
+import { buildRequest, useManual } from '../lib/manual'
+import { PHOTO_FORMAT, photoPrompt } from '../lib/photos'
+import ManualRun from './ManualRun'
 import PhotoSave from './PhotoSave'
 import PhotoTray from './PhotoTray'
 import { getPrompt } from '../lib/prompts'
 import { updateData, useData } from '../lib/storage'
+import { useSticky, useStickyPhotos } from '../lib/sticky'
 import { useTask } from '../lib/useTask'
 import { Busy, CopyButton, Notice } from './Common'
 
@@ -27,56 +30,71 @@ const EMPTY: Form = { topic: '', facts: '', photos: '', reader: '', extra: '' }
 
 export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
   const data = useData()
-  const [f, setF] = useState<Form>(EMPTY)
+  const [f, setF] = useSticky<Form>('write.form', EMPTY)
+  const manual = useManual()
   const [formatOk, setFormatOk] = useState(true)
   const [truncated, setTruncated] = useState(false)
-  const [three, setThree] = useState(false)
-  const [split, setSplit] = useState<Split | null>(null)
-  const [photos, setPhotos] = useState<Photo[]>([])
+  const [three, setThree] = useSticky('write.split-mode', false)
+  const [split, setSplit] = useSticky<Split | null>('write.split', null)
+  const [photos, setPhotos] = useStickyPhotos()
   const { busy, error, run } = useTask()
 
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
   const draft = data.lastDraft
   const shown = three ? split : null
 
+  const request = () => {
+    const ctx = [
+      `[내 말투 가이드]\n${data.voiceGuide.trim() || '(아직 없음)'}`,
+      `[내 작성 규칙]\n${data.rules.trim() || '(아직 없음)'}`,
+    ].join('\n\n')
+    const fmt = three ? FORMAT.split : FORMAT.write
+    const system = [getPrompt(3), three ? getPrompt(5) : '', ctx, photos.length ? `${fmt}\n${PHOTO_FORMAT}` : fmt].filter(Boolean).join('\n\n')
+    const user = [
+      `주제: ${f.topic.trim()}`,
+      `겪은 일·핵심 내용(메모):\n${f.facts.trim() || '(없음)'}`,
+      photos.length ? photoPrompt(photos) : `사진 메모:\n${f.photos.trim() || '(없음)'}`,
+      f.reader.trim() && `독자: ${f.reader.trim()}`,
+      f.extra.trim() && `추가 요청: ${f.extra.trim()}`,
+    ].filter(Boolean).join('\n\n')
+    return { system, user }
+  }
+
+  const show = (text: string, cut = false) => {
+    // 요청문을 복사한 뒤 "만들 글"을 바꿨어도, 받은 답의 모양에 맞춰 보여줍니다.
+    const blog = extractTag(text, '블로그')
+    const single = extractTag(text, '초안')
+    const isSplit = blog !== null || (three && single === null)
+    const body = isSplit ? blog : single
+    setThree(isSplit)
+    if (isSplit) {
+      const reels = extractTag(text, '릴스')
+      const clip = extractTag(text, '클립')
+      const threads = extractTag(text, '쓰레드')
+      setSplit({
+        plan: extractTag(text, '포인트배분') ?? '',
+        reels: reels ?? '',
+        clip: clip ?? '',
+        threads: threads ?? '',
+        formatOk: body !== null && reels !== null && clip !== null && threads !== null,
+      })
+    } else {
+      setSplit(null)
+    }
+    const checks = extractTag(text, '확인필요')
+    const post = (body ?? text).trim()
+    const list = checks ? toList(checks).filter((c) => c !== '없음') : []
+    setFormatOk(body !== null)
+    setTruncated(cut)
+    // 4번 탭이 바로 가져다 쓸 수 있도록 저장해 둡니다.
+    updateData({ lastDraft: { title: post.split('\n')[0].slice(0, 60), text: post, checks: list, at: Date.now() } })
+  }
+
   const generate = () =>
     run(async () => {
-      const ctx = [
-        `[내 말투 가이드]\n${data.voiceGuide.trim() || '(아직 없음)'}`,
-        `[내 작성 규칙]\n${data.rules.trim() || '(아직 없음)'}`,
-      ].join('\n\n')
-      const fmt = three ? FORMAT.split : FORMAT.write
-      const system = [getPrompt(3), three ? getPrompt(5) : '', ctx, photos.length ? `${fmt}\n${PHOTO_FORMAT}` : fmt].filter(Boolean).join('\n\n')
-      const user = [
-        `주제: ${f.topic.trim()}`,
-        `겪은 일·핵심 내용(메모):\n${f.facts.trim() || '(없음)'}`,
-        photos.length ? photoPrompt(photos) : `사진 메모:\n${f.photos.trim() || '(없음)'}`,
-        f.reader.trim() && `독자: ${f.reader.trim()}`,
-        f.extra.trim() && `추가 요청: ${f.extra.trim()}`,
-      ].filter(Boolean).join('\n\n')
-      const r = await callAI(system, [{ role: 'user', content: user }])
-      const body = three ? extractTag(r.text, '블로그') : extractTag(r.text, '초안')
-      if (three) {
-        const reels = extractTag(r.text, '릴스')
-        const clip = extractTag(r.text, '클립')
-        const threads = extractTag(r.text, '쓰레드')
-        setSplit({
-          plan: extractTag(r.text, '포인트배분') ?? '',
-          reels: reels ?? '',
-          clip: clip ?? '',
-          threads: threads ?? '',
-          formatOk: body !== null && reels !== null && clip !== null && threads !== null,
-        })
-      } else {
-        setSplit(null)
-      }
-      const checks = extractTag(r.text, '확인필요')
-      const text = (body ?? r.text).trim()
-      const list = checks ? toList(checks).filter((c) => c !== '없음') : []
-      setFormatOk(body !== null)
-      setTruncated(r.truncated)
-      // 4번 탭이 바로 가져다 쓸 수 있도록 저장해 둡니다.
-      updateData({ lastDraft: { title: text.split('\n')[0].slice(0, 60), text, checks: list, at: Date.now() } })
+      const q = request()
+      const r = await callAI(q.system, [{ role: 'user', content: q.user }])
+      show(r.text, r.truncated)
     })
 
   const parts = draft && photos.length ? splitByPhotos(draft.text) : []
@@ -106,9 +124,11 @@ export default function WriteTab({ onGoUpdate }: { onGoUpdate: () => void }) {
       <label className="field">독자 (선택)<input type="text" value={f.reader} onChange={set('reader')} /></label>
       <label className="field">추가 요청 (선택)<input type="text" value={f.extra} onChange={set('extra')} placeholder="예: 1500자 안팎, 광고 표기 넣기" /></label>
 
-      <div className="row">
+      {manual ? (
+        <ManualRun id="write" disabled={!f.topic.trim()} build={() => { const q = request(); return buildRequest(q.system, q.user) }} onAnswer={(t) => show(t)} />
+      ) : <div className="row">
         <button className="btn" onClick={generate} disabled={busy || !f.topic.trim()}>{busy ? '쓰는 중…' : draft ? (three ? '다시 나눠 쓰기' : '초안 다시 쓰기') : (three ? '채널별로 쓰기' : '초안 쓰기')}</button>
-      </div>
+      </div>}
       {busy && <Busy>초안을 쓰고 있어요. 30초~1분 걸릴 수 있어요.</Busy>}
       {error && <Notice kind="err">{error}</Notice>}
 

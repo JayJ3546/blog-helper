@@ -12,6 +12,8 @@ export interface Draft {
 }
 
 export interface AppData {
+  /** copy = 채팅 앱에 복사해서 쓰기(키 없음), api = 키로 자동으로 쓰기 */
+  mode: 'copy' | 'api'
   provider: Provider
   models: Record<Provider, string>
   voiceGuide: string
@@ -25,12 +27,13 @@ const DATA_KEY = 'blogHelper.data.v1'
 const KEYS_KEY = 'blogHelper.keys.v1'
 
 export const DEFAULT_MODELS: Record<Provider, string> = {
-  gemini: 'gemini-2.5-flash',
+  gemini: 'gemini-3.8-flash',
   claude: 'claude-sonnet-5-5',
   openai: 'gpt-5',
 }
 
 const defaultData = (): AppData => ({
+  mode: 'copy',
   provider: 'gemini',
   models: { ...DEFAULT_MODELS },
   voiceGuide: '',
@@ -65,12 +68,17 @@ function parse<T>(raw: string | null, fallback: T): T {
   }
 }
 
+let keys: Keys = parse(read(KEYS_KEY), defaultKeys())
 let data: AppData = (() => {
-  const d = parse(read(DATA_KEY), defaultData())
+  const saved = parse<Partial<AppData>>(read(DATA_KEY), {})
+  const d: AppData = { ...defaultData(), ...saved }
   d.models = { ...DEFAULT_MODELS, ...d.models }
+  // 종료된 예전 기본 모델이 저장돼 있으면 새 기본 모델로 바꿉니다.
+  if (d.models.gemini === 'gemini-2.5-flash') d.models.gemini = DEFAULT_MODELS.gemini
+  // 쓰는 방식을 고르기 전 버전에서 키를 넣어 둔 사람은 하던 대로 자동으로 씁니다.
+  if (!saved.mode && keys[d.provider]) d.mode = 'api'
   return d
 })()
-let keys: Keys = parse(read(KEYS_KEY), defaultKeys())
 
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
